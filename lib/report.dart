@@ -8,27 +8,51 @@ class ReportPage extends StatefulWidget {
 }
 
 class _ReportPageState extends State<ReportPage> {
-
-  TextEditingController location = TextEditingController();
   TextEditingController description = TextEditingController();
 
-  saveReport() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+  String selectedLocation = "Butuan City";
+  String severity = "Low";
 
+  List<String> locations = [
+    "Butuan City",
+    "Cabadbaran City",
+    "Nasipit",
+    "Buenavista",
+    "Carmen",
+    "Magallanes",
+    "Tubay",
+    "Jabonga",
+    "Kitcharao",
+    "Las Nieves",
+  ];
+
+  saveReport() async {
+    if (description.text.trim().length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Description must be at least 10 characters")),
+      );
+      return;
+    }
+
+    SharedPreferences prefs = await SharedPreferences.getInstance();
     List<String> reports = prefs.getStringList("reports") ?? [];
 
     reports.add(jsonEncode({
-      "location": location.text,
-      "description": description.text,
+      "location": selectedLocation,
+      "description": description.text.trim(),
+      "severity": severity,
+      "date": DateTime.now().toString(),
     }));
 
     await prefs.setStringList("reports", reports);
 
-    location.clear();
     description.clear();
+    severity = "Low";
+    selectedLocation = "Butuan City";
+    setState(() {});
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Report Saved")),
+      SnackBar(content: Text("Report Saved Successfully")),
     );
   }
 
@@ -37,30 +61,66 @@ class _ReportPageState extends State<ReportPage> {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        title: Text("Add Report"),
+        title: Text("Add Disease Report"),
         backgroundColor: Colors.green,
       ),
       body: Padding(
         padding: EdgeInsets.all(20),
         child: Column(
           children: [
-
-            TextField(
-              controller: location,
+            DropdownButtonFormField<String>(
+              value: selectedLocation,
               decoration: InputDecoration(
-                labelText: "Location",
+                labelText: "Select Location",
                 border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.location_on),
               ),
+              items: locations.map((loc) {
+                return DropdownMenuItem(
+                  value: loc,
+                  child: Text(loc),
+                );
+              }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  selectedLocation = value!;
+                });
+              },
             ),
 
             SizedBox(height: 15),
 
             TextField(
               controller: description,
+              maxLines: 3,
               decoration: InputDecoration(
-                labelText: "Description",
+                labelText: "Disease Description",
+                hintText: "Example: Brown leaf spots observed on rubber leaves",
                 border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.description),
               ),
+            ),
+
+            SizedBox(height: 15),
+
+            DropdownButtonFormField<String>(
+              value: severity,
+              decoration: InputDecoration(
+                labelText: "Severity Level",
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.warning),
+              ),
+              items: ["Low", "Moderate", "High"].map((level) {
+                return DropdownMenuItem(
+                  value: level,
+                  child: Text(level),
+                );
+              }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  severity = value!;
+                });
+              },
             ),
 
             SizedBox(height: 20),
@@ -76,7 +136,6 @@ class _ReportPageState extends State<ReportPage> {
                 child: Text("Save Report"),
               ),
             ),
-
           ],
         ),
       ),

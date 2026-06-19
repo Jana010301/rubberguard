@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'home.dart';
+import 'register.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 
 class LoginPage extends StatefulWidget {
   @override
@@ -8,36 +10,47 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-
   TextEditingController user = TextEditingController();
+  TextEditingController pass = TextEditingController();
 
   login() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString("user", user.text);
+    List<String> users = prefs.getStringList("users") ?? [];
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => HomePage()),
-    );
+    bool isRegistered = users.any((u) {
+      final data = jsonDecode(u);
+      return data["username"] == user.text &&
+          data["password"] == pass.text;
+    });
+
+    if (isRegistered) {
+      await prefs.setString("user", user.text);
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => HomePage()),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Invalid username or password")),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.green.shade50,
-
       body: Center(
         child: Padding(
           padding: EdgeInsets.all(25),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-
               Icon(Icons.shield, size: 80, color: Colors.green),
 
               SizedBox(height: 15),
 
-              // 🟢 SYSTEM TITLE (NEW)
               Text(
                 "RubberGuard",
                 textAlign: TextAlign.center,
@@ -61,7 +74,6 @@ class _LoginPageState extends State<LoginPage> {
 
               SizedBox(height: 30),
 
-              // USER INPUT
               TextField(
                 controller: user,
                 decoration: InputDecoration(
@@ -71,9 +83,20 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
 
+              SizedBox(height: 15),
+
+              TextField(
+                controller: pass,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: "Password",
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.lock),
+                ),
+              ),
+
               SizedBox(height: 20),
 
-              // LOGIN BUTTON
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -86,6 +109,17 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
 
+              SizedBox(height: 10),
+
+              TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => RegisterPage()),
+                  );
+                },
+                child: Text("Create an account"),
+              ),
             ],
           ),
         ),

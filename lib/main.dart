@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'login.dart';
+import 'landing.dart';
 
 void main() {
   runApp(RubberGuardApp());
@@ -10,7 +10,8 @@ class RubberGuardApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: LoginPage(),
+      title: "RubberGuard",
+      home: LandingPage(),
     );
   }
 }

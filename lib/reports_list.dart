@@ -8,8 +8,7 @@ class ReportsListPage extends StatefulWidget {
 }
 
 class _ReportsListPageState extends State<ReportsListPage> {
-
-  List<Map<String, String>> reports = [];
+  List<Map<String, dynamic>> reports = [];
 
   @override
   void initState() {
@@ -17,40 +16,41 @@ class _ReportsListPageState extends State<ReportsListPage> {
     loadReports();
   }
 
-  // 📥 LOAD REPORTS
   loadReports() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
-
     List<String> data = prefs.getStringList("reports") ?? [];
 
     setState(() {
       reports = data
-          .map((e) => Map<String, String>.from(jsonDecode(e)))
+          .map((e) => Map<String, dynamic>.from(jsonDecode(e)))
           .toList();
     });
   }
 
-  // 🗑️ DELETE REPORT
   deleteReport(int index) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
-
     List<String> data = prefs.getStringList("reports") ?? [];
 
     data.removeAt(index);
-
     await prefs.setStringList("reports", data);
 
-    loadReports(); // refresh UI
+    loadReports();
+  }
+
+  Color getSeverityColor(String severity) {
+    if (severity == "High") return Colors.red;
+    if (severity == "Moderate") return Colors.orange;
+    return Colors.green;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
         title: Text("Saved Reports"),
         backgroundColor: Colors.green,
       ),
-
       body: reports.isEmpty
           ? Center(
               child: Text(
@@ -61,30 +61,37 @@ class _ReportsListPageState extends State<ReportsListPage> {
           : ListView.builder(
               itemCount: reports.length,
               itemBuilder: (context, index) {
-
                 final report = reports[index];
 
                 return Card(
-                  margin: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  margin: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  elevation: 4,
                   child: ListTile(
-                    leading: Icon(Icons.bug_report, color: Colors.red),
-
+                    leading: CircleAvatar(
+                      backgroundColor:
+                          getSeverityColor(report["severity"] ?? "Low"),
+                      child: Icon(Icons.bug_report, color: Colors.white),
+                    ),
                     title: Text(
                       report["location"] ?? "",
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
-
-                    subtitle: Text(report["description"] ?? ""),
-
+                    subtitle: Text(
+                      "Description: ${report["description"] ?? ""}\n"
+                      "Severity: ${report["severity"] ?? "Low"}\n"
+                      "Date: ${report["date"] ?? ""}",
+                    ),
+                    isThreeLine: true,
                     trailing: IconButton(
                       icon: Icon(Icons.delete, color: Colors.red),
-
                       onPressed: () {
                         showDialog(
                           context: context,
                           builder: (context) => AlertDialog(
                             title: Text("Delete Report?"),
-                            content: Text("Are you sure you want to delete this report?"),
+                            content: Text(
+                              "Are you sure you want to delete this report?",
+                            ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(context),
